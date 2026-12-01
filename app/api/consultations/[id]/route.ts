@@ -39,13 +39,29 @@ export async function PUT(
 
     const { id } = await params;
     const body = await req.json();
-    const { status } = body;
+    const { name, email, phone, service, message, status } = body;
 
-    if (!status) {
-      return NextResponse.json({ error: "Status is required." }, { status: 400 });
+    const updatePayload: Partial<{
+      name: string;
+      email: string;
+      phone: string;
+      service: string;
+      message: string;
+      status: string;
+    }> = {};
+
+    if (typeof name === "string") updatePayload.name = name.trim();
+    if (typeof email === "string") updatePayload.email = email.trim();
+    if (typeof phone === "string") updatePayload.phone = phone.trim();
+    if (typeof service === "string") updatePayload.service = service.trim();
+    if (typeof message === "string") updatePayload.message = message.trim();
+    if (typeof status === "string") updatePayload.status = status;
+
+    if (Object.keys(updatePayload).length === 0) {
+      return NextResponse.json({ error: "At least one field to update is required." }, { status: 400 });
     }
 
-    const updated = await DataStore.updateConsultationStatus(id, status);
+    const updated = await DataStore.updateConsultation(id, updatePayload);
     if (!updated) {
       return NextResponse.json({ error: "Consultation request not found" }, { status: 404 });
     }

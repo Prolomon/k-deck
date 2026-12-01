@@ -77,14 +77,44 @@ export default function AdminLayout({
 
   const getPageTitle = () => {
     if (pathname === "/admin") return "Overview Dashboard";
+    if (pathname === "/admin/consultations/new") return "Add Consultation Inquiry";
+    if (pathname.startsWith("/admin/consultations/") && pathname.endsWith("/edit"))
+      return "Edit Consultation Inquiry";
+    if (pathname.startsWith("/admin/consultations/")) return "Consultation Details";
     if (pathname.startsWith("/admin/consultations")) return "Consultation Inquiries";
+
+    if (pathname === "/admin/events/new") return "Add New Event";
     if (pathname.startsWith("/admin/events/") && pathname.includes("/registrations"))
       return "Attendee Registrations";
+    if (pathname.startsWith("/admin/events/") && pathname.endsWith("/edit"))
+      return "Edit Event";
+    if (pathname.startsWith("/admin/events/")) return "Event Details";
     if (pathname.startsWith("/admin/events")) return "Event Management";
+
     if (pathname.startsWith("/admin/webinar-broadcast")) return "Webinar Broadcasts";
+
+    if (pathname === "/admin/staff/new") return "Add Staff Profile";
+    if (pathname.startsWith("/admin/staff/") && pathname.endsWith("/edit"))
+      return "Edit Staff Profile";
+    if (pathname.startsWith("/admin/staff/")) return "Staff Profile";
     if (pathname.startsWith("/admin/staff")) return "Staff Directory & Roles";
+
+    if (pathname === "/admin/classes/new") return "Enroll ATS Student";
+    if (pathname.startsWith("/admin/classes/") && pathname.endsWith("/edit"))
+      return "Edit ATS Student";
+    if (pathname.startsWith("/admin/classes/")) return "ATS Student Details";
     if (pathname.startsWith("/admin/classes")) return "ATS Class Enrollments";
+
+    if (pathname === "/admin/whatsapp/new") return "Add WhatsApp Group";
+    if (pathname.startsWith("/admin/whatsapp/") && pathname.endsWith("/edit"))
+      return "Edit WhatsApp Group";
+    if (pathname.startsWith("/admin/whatsapp/")) return "WhatsApp Group Details";
     if (pathname.startsWith("/admin/whatsapp")) return "WhatsApp Group Routing";
+
+    if (pathname === "/admin/reviews/new") return "Add Client Review";
+    if (pathname.startsWith("/admin/reviews/") && pathname.endsWith("/edit"))
+      return "Edit Client Review";
+    if (pathname.startsWith("/admin/reviews/")) return "Client Review Details";
     if (pathname.startsWith("/admin/reviews")) return "Platform Review Management";
     return "Administrative Control Portal";
   };

@@ -839,6 +839,67 @@ export const DataStore = {
     }
   },
 
+  async getWhatsAppGroupById(id: string) {
+    try {
+      const group = await prisma.whatsAppGroup.findUnique({ where: { id } });
+      if (group) {
+        return {
+          ...group,
+          atsLevel: formatAtsLevelDisplay(group.atsLevel),
+        };
+      }
+    } catch (err) {
+      console.error("Failed to fetch WhatsApp group by ID:", err);
+    }
+    const found = store.whatsappGroups.find((g) => g.id === id);
+    if (!found) return null;
+    return {
+      ...found,
+      atsLevel: formatAtsLevelDisplay(found.atsLevel),
+    };
+  },
+
+  async updateWhatsAppGroup(
+    id: string,
+    data: Partial<{
+      name: string;
+      atsLevel: string;
+      inviteUrl: string;
+      description: string | null;
+      isActive: boolean;
+    }>
+  ) {
+    const updateData: any = { ...data };
+    if (updateData.atsLevel) {
+      updateData.atsLevel = normalizeToPrismaAtsLevel(updateData.atsLevel);
+    }
+    try {
+      const updated = await prisma.whatsAppGroup.update({
+        where: { id },
+        data: updateData,
+      });
+      return {
+        ...updated,
+        atsLevel: formatAtsLevelDisplay(updated.atsLevel),
+      };
+    } catch (err) {
+      console.error("Failed to update WhatsApp group in database:", err);
+      const idx = store.whatsappGroups.findIndex((g) => g.id === id);
+      if (idx !== -1) {
+        store.whatsappGroups[idx] = {
+          ...store.whatsappGroups[idx],
+          ...data,
+          atsLevel: data.atsLevel
+            ? formatAtsLevelDisplay(data.atsLevel)
+            : store.whatsappGroups[idx].atsLevel,
+          updatedAt: new Date(),
+        };
+        return store.whatsappGroups[idx];
+      }
+      return null;
+    }
+  },
+
   async deleteWhatsAppGroup(id: string) {
     try {
       await prisma.whatsAppGroup.delete({ where: { id } });
@@ -1217,20 +1278,46 @@ export const DataStore = {
   },
 
   async updateConsultationStatus(id: string, status: string) {
+    return this.updateConsultation(id, { status });
+  },
+
+  async updateConsultation(
+    id: string,
+    data: Partial<{
+      name: string;
+      email: string;
+      phone: string;
+      service: string;
+      message: string;
+      status: string;
+    }>
+  ) {
     try {
-      await prisma.contactMessage.update({
+      const updated = await prisma.contactMessage.update({
         where: { id },
-        data: {
-          ...(status ? { status } : {}),
-        } as any,
+        data: data as any,
       });
+      return {
+        id: updated.id,
+        name: updated.name,
+        email: updated.email,
+        phone: updated.phone,
+        service: updated.service,
+        message: updated.message,
+        status: (updated as any).status || "PENDING",
+        createdAt: updated.createdAt,
+        updatedAt: (updated as any).updatedAt || updated.createdAt,
+      };
     } catch {
       // Fallback
     }
     const idx = store.consultations.findIndex((c) => c.id === id);
     if (idx !== -1) {
-      store.consultations[idx].status = status;
-      store.consultations[idx].updatedAt = new Date();
+      store.consultations[idx] = {
+        ...store.consultations[idx],
+        ...data,
+        updatedAt: new Date(),
+      };
       return store.consultations[idx];
     }
     return null;
