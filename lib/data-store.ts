@@ -1,6 +1,28 @@
 import prisma from "@/lib/prisma";
 import { AtsLevel } from "@prisma/client";
 
+export function serializeEventForClient<
+  T extends {
+    id: string;
+    image?: string | null;
+    imageBytes?: Buffer | Uint8Array | null;
+    imageMimeType?: string | null;
+    updatedAt?: Date | string | null;
+  }
+>(evt: T): Omit<T, "imageBytes"> & { image: string } {
+  const { imageBytes, ...rest } = evt;
+  const hasEmbeddedImage = Boolean(imageBytes) || Boolean(evt.image?.startsWith("data:"));
+  const version = evt.updatedAt ? new Date(evt.updatedAt).getTime() : Date.now();
+  const resolvedImage = hasEmbeddedImage
+    ? `/api/events/${evt.id}/image?v=${version}`
+    : evt.image || "/images/webinar-pc.jpg";
+
+  return {
+    ...rest,
+    image: resolvedImage,
+  };
+}
+
 export function normalizeToPrismaAtsLevel(level: string): AtsLevel {
   if (!level) return AtsLevel.FOUNDATION;
   const cleaned = level.trim().toUpperCase().replace(/[\s-]+/g, "_");
@@ -410,6 +432,8 @@ export const DataStore = {
       location: string;
       webinarLink: string | null;
       image: string | null;
+      imageBytes: Buffer | Uint8Array | null;
+      imageMimeType: string | null;
       isFree: boolean;
       amount: number;
       isPast: boolean;
@@ -417,12 +441,16 @@ export const DataStore = {
     }>
   ) {
     try {
+      const updatePayload: any = {
+        ...data,
+        amount: data.amount !== undefined ? Number(data.amount) : undefined,
+      };
+      if (data.imageBytes !== undefined) {
+        updatePayload.imageBytes = data.imageBytes ? Buffer.from(data.imageBytes) : null;
+      }
       const updated = await prisma.event.update({
         where: { id },
-        data: {
-          ...data,
-          amount: data.amount !== undefined ? Number(data.amount) : undefined,
-        },
+        data: updatePayload,
       });
       return updated;
     } catch {
@@ -432,6 +460,12 @@ export const DataStore = {
         store.events[idx] = {
           ...store.events[idx],
           ...data,
+          imageBytes:
+            data.imageBytes !== undefined
+              ? data.imageBytes
+                ? new Uint8Array(data.imageBytes)
+                : null
+              : store.events[idx].imageBytes,
           amount: data.amount !== undefined ? Number(data.amount) : store.events[idx].amount,
           updatedAt: new Date(),
         };

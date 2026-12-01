@@ -457,8 +457,8 @@ export default function EditEventPage({
               </div>
 
               {formData.image && (
-                <div className="relative w-40 h-24 rounded-xl overflow-hidden border border-neutral-800">
-                  {formData.image.startsWith("data:") ? (
+                <div className="relative w-40 h-24 rounded-xl overflow-hidden border border-neutral-800 bg-neutral-900">
+                  {formData.image.startsWith("data:") || formData.image.startsWith("/api/") ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={formData.image}

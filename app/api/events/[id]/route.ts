@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { DataStore } from "@/lib/data-store";
+import { DataStore, serializeEventForClient } from "@/lib/data-store";
 import { getAuthenticatedAdmin } from "@/lib/auth";
 
 export async function GET(
@@ -12,7 +12,7 @@ export async function GET(
     if (!event) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }
-    return NextResponse.json(event);
+    return NextResponse.json(serializeEventForClient(event));
   } catch (error) {
     console.error("Error fetching event:", error);
     return NextResponse.json({ error: "Failed to fetch event" }, { status: 500 });
@@ -32,7 +32,7 @@ export async function PUT(
     const { id } = await params;
     const body = await req.json();
 
-    const updated = await DataStore.updateEvent(id, {
+    const updateData: Parameters<typeof DataStore.updateEvent>[1] = {
       title: body.title,
       description: body.description,
       content: body.content,
@@ -41,12 +41,28 @@ export async function PUT(
       time: body.time,
       location: body.location,
       webinarLink: body.webinarLink,
-      image: body.image,
       isFree: body.isFree,
       amount: body.isFree ? 0 : Number(body.amount || 0),
       isPast: body.isPast,
       whatsappGroupLink: body.whatsappGroupLink,
-    });
+    };
+
+    // Only update image/imageBytes when a new image or static asset path is supplied
+    // (skip overwriting stored binary bytes if the client echoed back /api/events/[id]/image)
+    if (typeof body.image === "string" && !body.image.startsWith("/api/events/")) {
+      updateData.image = body.image;
+      if (body.image.startsWith("data:")) {
+        const match = body.image.match(/^data:([^;]+);base64,(.+)$/);
+        if (match) {
+          updateData.imageMimeType = match[1];
+          updateData.imageBytes = Buffer.from(match[2], "base64");
+        }
+      } else {
+        updateData.imageBytes = null;
+      }
+    }
+
+    const updated = await DataStore.updateEvent(id, updateData);
 
     if (!updated) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
@@ -55,7 +71,7 @@ export async function PUT(
     return NextResponse.json({
       success: true,
       message: "Event updated successfully",
-      event: updated,
+      event: serializeEventForClient(updated),
     });
   } catch (error) {
     console.error("Error updating event:", error);

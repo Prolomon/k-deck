@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/auth";
-import { DataStore } from "@/lib/data-store";
+import { DataStore, serializeEventForClient } from "@/lib/data-store";
 import { sendWebinarBroadcastEmail, WebinarNotificationType } from "@/lib/zoho";
 import { scheduleWebinarReminders } from "@/lib/scheduler";
 import { Cache } from "@/lib/cache";
@@ -15,7 +15,7 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const eventId = searchParams.get("eventId") || undefined;
 
-    const events = await DataStore.getEvents(true);
+    const events = (await DataStore.getEvents(true)).map(serializeEventForClient);
     const logs = await DataStore.getScheduledEmails(eventId);
 
     return NextResponse.json({

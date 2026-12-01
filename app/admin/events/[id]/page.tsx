@@ -237,13 +237,22 @@ export default function EventDetailPage({
 
         {event.image && (
           <div className="relative w-36 h-24 rounded-2xl overflow-hidden border border-neutral-800 shrink-0 bg-neutral-900">
-            <Image
-              src={event.image}
-              alt={event.title}
-              fill
-              sizes="144px"
-              className="object-cover"
-            />
+            {event.image.startsWith("data:") || event.image.startsWith("/api/") ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={event.image}
+                alt={event.title}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <Image
+                src={event.image}
+                alt={event.title}
+                fill
+                sizes="144px"
+                className="object-cover"
+              />
+            )}
           </div>
         )}
       </div>

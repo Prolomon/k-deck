@@ -205,9 +205,51 @@ export default function EventsPage() {
         {activeEvent && (
           <section className="py-16 sm:py-20 border-b border-gray-100">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              {/* Switcher if multiple upcoming events exist */}
+              {upcomingEvents.length > 1 && (
+                <div className="mb-8 flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-gray-500 mr-2">
+                    Upcoming Sessions:
+                  </span>
+                  {upcomingEvents.map((evt) => {
+                    const isSelected = evt.id === activeEvent.id;
+                    return (
+                      <button
+                        key={evt.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedEvent(evt);
+                          setRegistered(false);
+                          setErrorMessage("");
+                        }}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
+                          isSelected
+                            ? "bg-blue-600 text-white border-blue-600 shadow-sm"
+                            : "bg-white text-gray-700 border-gray-200 hover:border-blue-300 hover:text-blue-700"
+                        }`}
+                      >
+                        {evt.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
                 {/* Event details */}
                 <div className="lg:col-span-7 space-y-6">
+                  {/* Uploaded Event Banner / Webinar Flyer */}
+                  {activeEvent.image && (
+                    <div className="rounded-3xl overflow-hidden border border-gray-200 bg-slate-50 shadow-sm">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={activeEvent.image}
+                        alt={activeEvent.title}
+                        className="w-full max-h-[520px] object-contain mx-auto"
+                      />
+                    </div>
+                  )}
+
                   <div className="flex flex-wrap items-center gap-2.5">
                     <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-100 text-blue-700">
                       {activeEvent.category || "Webinar"}
@@ -263,19 +305,25 @@ export default function EventsPage() {
                       <span>What You Will Learn in this Session</span>
                     </h3>
                     <div className="space-y-2.5 rounded-2xl border border-gray-200 bg-gray-50/70 p-5">
-                      {[
-                        "Why profitable businesses still run out of cash and liquidity traps.",
-                        "Step-by-step methods to prepare a functional cash flow forecast.",
-                        "Managing trade receivables, aging debtor recovery, and payables effectively.",
-                        "Controlling operational expenses without jeopardizing long-term growth.",
-                        "Common tax and cash flow oversights made by Nigerian SMEs and startups.",
-                        "Practical audit-tested tools and templates to monitor cash health.",
-                      ].map((item, idx) => (
-                        <div key={idx} className="flex items-start gap-3 text-sm text-gray-700">
-                          <CheckCircleIcon className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
-                          <span>{item}</span>
+                      {activeEvent.content && activeEvent.content.trim().length > 0 ? (
+                        <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
+                          {activeEvent.content}
                         </div>
-                      ))}
+                      ) : (
+                        [
+                          "Why profitable businesses still run out of cash and liquidity traps.",
+                          "Step-by-step methods to prepare a functional cash flow forecast.",
+                          "Managing trade receivables, aging debtor recovery, and payables effectively.",
+                          "Controlling operational expenses without jeopardizing long-term growth.",
+                          "Common tax and cash flow oversights made by Nigerian SMEs and startups.",
+                          "Practical audit-tested tools and templates to monitor cash health.",
+                        ].map((item, idx) => (
+                          <div key={idx} className="flex items-start gap-3 text-sm text-gray-700">
+                            <CheckCircleIcon className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                            <span>{item}</span>
+                          </div>
+                        ))
+                      )}
                     </div>
                   </div>
 
@@ -535,6 +583,17 @@ export default function EventsPage() {
                     className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
                   >
                     <div>
+                      {evt.image && (
+                        <div className="h-44 w-full rounded-xl overflow-hidden border border-gray-100 bg-slate-50 mb-4">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={evt.image}
+                            alt={evt.title}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      )}
+
                       <div className="flex items-center justify-between mb-4">
                         <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-gray-100 text-gray-600">
                           {evt.category || "Past Webinar"}

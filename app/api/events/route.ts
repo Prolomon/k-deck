@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { DataStore } from "@/lib/data-store";
+import { DataStore, serializeEventForClient } from "@/lib/data-store";
 import { getAuthenticatedAdmin } from "@/lib/auth";
 
 export async function GET(req: Request) {
@@ -7,7 +7,7 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const filter = searchParams.get("filter"); // 'all', 'upcoming', 'past'
 
-    const allEvents = await DataStore.getEvents(true);
+    const allEvents = (await DataStore.getEvents(true)).map(serializeEventForClient);
 
     if (filter === "upcoming") {
       return NextResponse.json(allEvents.filter((e) => !e.isPast));
@@ -90,7 +90,7 @@ export async function POST(req: Request) {
       whatsappGroupLink: whatsappGroupLink || "",
     });
 
-    return NextResponse.json(newEvent, { status: 201 });
+    return NextResponse.json(serializeEventForClient(newEvent), { status: 201 });
   } catch (error) {
     console.error("Error creating event:", error);
     return NextResponse.json({ error: "Failed to create event" }, { status: 500 });
