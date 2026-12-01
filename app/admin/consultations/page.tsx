@@ -4,16 +4,12 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   ChatBubbleBottomCenterTextIcon,
-  EnvelopeIcon,
-  PhoneIcon,
   ArrowPathIcon,
   MagnifyingGlassIcon,
   TrashIcon,
   EyeIcon,
-  CheckCircleIcon,
-  ClockIcon,
-  UserCircleIcon,
-  BuildingOffice2Icon,
+  PencilSquareIcon,
+  PlusIcon,
 } from "@heroicons/react/24/outline";
 import {
   Table,
@@ -30,14 +26,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import {
   ConfirmDeleteModal,
   NotificationBanner,
@@ -64,10 +52,6 @@ export default function ConsultationsAdminPage() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [serviceFilter, setServiceFilter] = useState("ALL");
 
-  // Inspection modal
-  const [selectedInquiry, setSelectedInquiry] = useState<ConsultationItem | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
-
   // Deletion modal
   const [deleteTarget, setDeleteTarget] = useState<ConsultationItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -89,7 +73,7 @@ export default function ConsultationsAdminPage() {
       } else {
         throw new Error("Failed to load consultations");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error fetching consultations:", err);
       showError("Could not retrieve consultation requests. Please check database connection.");
     } finally {
@@ -118,12 +102,8 @@ export default function ConsultationsAdminPage() {
         prev.map((c) => (c.id === id ? { ...c, status: newStatus } : c))
       );
 
-      if (selectedInquiry && selectedInquiry.id === id) {
-        setSelectedInquiry({ ...selectedInquiry, status: newStatus });
-      }
-
       showSuccess(`Inquiry marked as ${newStatus}.`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error updating status:", err);
       showError("Unable to update inquiry status. Try again.");
     }
@@ -143,14 +123,9 @@ export default function ConsultationsAdminPage() {
       }
 
       setConsultations((prev) => prev.filter((c) => c.id !== deleteTarget.id));
-      if (selectedInquiry && selectedInquiry.id === deleteTarget.id) {
-        setModalOpen(false);
-        setSelectedInquiry(null);
-      }
-
       showWarn(`Consultation inquiry from "${deleteTarget.name}" deleted.`);
       setDeleteTarget(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error deleting inquiry:", err);
       showError("Failed to delete consultation request.");
     } finally {
@@ -196,7 +171,7 @@ export default function ConsultationsAdminPage() {
         onClose={clearNotification}
       />
 
-      {/* Header & Refresh Action */}
+      {/* Header & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
@@ -208,11 +183,11 @@ export default function ConsultationsAdminPage() {
             </h1>
           </div>
           <p className="text-neutral-400 text-xs sm:text-sm mt-1">
-            Real-time inbound requests submitted from the public consultation form on the website.
+            Real-time inbound requests submitted from the public consultation form or logged manually.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={() => fetchConsultations(true)}
             disabled={refreshing}
@@ -222,6 +197,14 @@ export default function ConsultationsAdminPage() {
             <ArrowPathIcon className={`w-4 h-4 ${refreshing ? "animate-spin text-blue-400" : ""}`} />
             <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
           </button>
+
+          <Link
+            href="/admin/consultations/new"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white hover:bg-blue-500 text-xs font-semibold transition-colors shadow-md shadow-blue-600/30"
+          >
+            <PlusIcon className="w-4 h-4" />
+            <span>Add Inquiry</span>
+          </Link>
         </div>
       </div>
 
@@ -271,7 +254,6 @@ export default function ConsultationsAdminPage() {
       {/* Filters and Search Bar */}
       <div className="bg-neutral-950 rounded-2xl p-4 sm:p-5 border border-neutral-800/90 shadow-xl space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
-          {/* Search box */}
           <div className="md:col-span-6 relative">
             <MagnifyingGlassIcon className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -283,7 +265,6 @@ export default function ConsultationsAdminPage() {
             />
           </div>
 
-          {/* Status Filter using ShadCN Select */}
           <div className="md:col-span-3">
             <Select
               value={statusFilter}
@@ -301,7 +282,6 @@ export default function ConsultationsAdminPage() {
             </Select>
           </div>
 
-          {/* Service Filter using ShadCN Select */}
           <div className="md:col-span-3">
             <Select
               value={serviceFilter}
@@ -364,16 +344,13 @@ export default function ConsultationsAdminPage() {
                 >
                   {/* Client Info */}
                   <TableCell className="py-4 px-4 font-bold text-white max-w-xs">
-                    <button
-                      onClick={() => {
-                        setSelectedInquiry(item);
-                        setModalOpen(true);
-                      }}
-                      className="text-white hover:text-blue-400 font-bold transition-colors text-left block truncate cursor-pointer"
+                    <Link
+                      href={`/admin/consultations/${item.id}`}
+                      className="text-white hover:text-blue-400 font-bold transition-colors text-left block truncate"
                       title="Inspect full consultation request"
                     >
                       {item.name}
-                    </button>
+                    </Link>
                     <div className="flex flex-col gap-0.5 mt-1 text-[11px] font-normal text-neutral-400">
                       <a
                         href={`mailto:${item.email}`}
@@ -399,16 +376,13 @@ export default function ConsultationsAdminPage() {
 
                   {/* Inquiry Preview */}
                   <TableCell className="py-4 px-4 max-w-sm">
-                    <p
-                      onClick={() => {
-                        setSelectedInquiry(item);
-                        setModalOpen(true);
-                      }}
-                      className="text-xs text-neutral-300 line-clamp-2 cursor-pointer hover:text-white transition-colors"
+                    <Link
+                      href={`/admin/consultations/${item.id}`}
+                      className="text-xs text-neutral-300 line-clamp-2 hover:text-white transition-colors block"
                       title="Click to view full message"
                     >
                       {item.message || "— No detailed message provided —"}
-                    </p>
+                    </Link>
                   </TableCell>
 
                   {/* Date Submitted */}
@@ -428,7 +402,7 @@ export default function ConsultationsAdminPage() {
                     </div>
                   </TableCell>
 
-                  {/* Status Dropdown using ShadCN Select */}
+                  {/* Status Dropdown */}
                   <TableCell className="py-4 px-4">
                     <Select
                       value={item.status}
@@ -454,18 +428,25 @@ export default function ConsultationsAdminPage() {
                   </TableCell>
 
                   {/* Actions */}
-                  <TableCell className="py-4 px-4 text-right">
+                  <TableCell className="py-4 px-4 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-1.5">
-                      <button
-                        onClick={() => {
-                          setSelectedInquiry(item);
-                          setModalOpen(true);
-                        }}
-                        className="p-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-blue-400 hover:text-white hover:bg-neutral-800 transition-colors cursor-pointer"
+                      <Link
+                        href={`/admin/consultations/${item.id}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-200 hover:text-white hover:bg-neutral-800 text-xs font-semibold transition-colors"
                         title="View Full Details"
                       >
-                        <EyeIcon className="w-4 h-4" />
-                      </button>
+                        <EyeIcon className="w-3.5 h-3.5" />
+                        <span>View</span>
+                      </Link>
+
+                      <Link
+                        href={`/admin/consultations/${item.id}/edit`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-blue-400 hover:text-blue-300 hover:bg-neutral-800 text-xs font-semibold transition-colors"
+                        title="Edit Inquiry"
+                      >
+                        <PencilSquareIcon className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </Link>
 
                       <button
                         onClick={() => setDeleteTarget(item)}
@@ -488,121 +469,6 @@ export default function ConsultationsAdminPage() {
           </TableBody>
         </Table>
       </div>
-
-      {/* Inquiry Detail Inspection Dialog (ShadCN Dialog) */}
-      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="bg-neutral-950 border border-neutral-800 text-white max-w-2xl rounded-2xl p-6 sm:p-8">
-          {selectedInquiry && (
-            <>
-              <DialogHeader>
-                <div className="flex items-center gap-2 mb-1">
-                  <span
-                    className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold border uppercase tracking-wider ${
-                      selectedInquiry.status === "PENDING"
-                        ? "bg-amber-950/70 border-amber-800 text-amber-300"
-                        : selectedInquiry.status === "CONTACTED"
-                        ? "bg-blue-950/70 border-blue-800 text-blue-300"
-                        : "bg-emerald-950/70 border-emerald-800 text-emerald-300"
-                    }`}
-                  >
-                    {selectedInquiry.status}
-                  </span>
-                  <span className="text-[11px] text-neutral-500">
-                    Logged on {new Date(selectedInquiry.createdAt).toLocaleString()}
-                  </span>
-                </div>
-                <DialogTitle className="text-xl font-bold text-white">
-                  {selectedInquiry.name}
-                </DialogTitle>
-                <DialogDescription className="text-neutral-400 text-xs">
-                  Confidential consultation inquiry for {selectedInquiry.service}
-                </DialogDescription>
-              </DialogHeader>
-
-              {/* Inquiry Details Body */}
-              <div className="space-y-4 my-4">
-                {/* Contact Card */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-neutral-900/80 border border-neutral-800/80 text-xs">
-                  <div>
-                    <div className="text-neutral-400 font-semibold mb-1">Email Address</div>
-                    <a
-                      href={`mailto:${selectedInquiry.email}`}
-                      className="text-blue-400 hover:underline font-medium break-all"
-                    >
-                      {selectedInquiry.email}
-                    </a>
-                  </div>
-                  <div>
-                    <div className="text-neutral-400 font-semibold mb-1">Phone Number</div>
-                    <a
-                      href={`tel:${selectedInquiry.phone}`}
-                      className="text-emerald-400 hover:underline font-mono font-medium"
-                    >
-                      {selectedInquiry.phone}
-                    </a>
-                  </div>
-                </div>
-
-                {/* Message Box */}
-                <div>
-                  <div className="text-neutral-400 text-xs font-semibold uppercase tracking-wider mb-2">
-                    Client Inquiry & Objectives
-                  </div>
-                  <div className="p-4 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-200 text-sm whitespace-pre-line leading-relaxed max-h-60 overflow-y-auto">
-                    {selectedInquiry.message || "No additional text provided in the form submission."}
-                  </div>
-                </div>
-
-                {/* Status Toggle in Modal */}
-                <div className="flex items-center justify-between p-3 rounded-xl bg-neutral-900/60 border border-neutral-800">
-                  <span className="text-xs font-medium text-neutral-300">
-                    Update Inquiry Status:
-                  </span>
-                  <Select
-                    value={selectedInquiry.status}
-                    onValueChange={(val) => val && handleStatusChange(selectedInquiry.id, val)}
-                  >
-                    <SelectTrigger className="w-36 h-8 text-xs bg-black border-neutral-700 text-white">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
-                      <SelectItem value="PENDING">Pending</SelectItem>
-                      <SelectItem value="CONTACTED">Contacted</SelectItem>
-                      <SelectItem value="RESOLVED">Resolved</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              {/* Quick Communication Actions in Footer */}
-              <DialogFooter className="flex flex-col sm:flex-row gap-2 border-t border-neutral-800 pt-4">
-                <a
-                  href={`mailto:${selectedInquiry.email}?subject=K-Deck%20Professional%20Services%20-%20Re:%20Consultation%20Inquiry`}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors"
-                >
-                  <EnvelopeIcon className="w-4 h-4" />
-                  <span>Reply via Email</span>
-                </a>
-                <a
-                  href={`https://wa.me/${selectedInquiry.phone.replace(/[^0-9]/g, "")}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors"
-                >
-                  <ChatBubbleBottomCenterTextIcon className="w-4 h-4" />
-                  <span>Chat on WhatsApp</span>
-                </a>
-                <button
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-neutral-300 text-xs font-semibold transition-colors cursor-pointer"
-                >
-                  Close
-                </button>
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
 
       {/* Confirmation Modal for Deletion */}
       <ConfirmDeleteModal

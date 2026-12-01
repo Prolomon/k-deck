@@ -12,6 +12,9 @@ import {
   BookOpenIcon,
   ArrowPathIcon,
   TrashIcon,
+  PlusIcon,
+  EyeIcon,
+  PencilSquareIcon,
 } from "@heroicons/react/24/outline";
 import {
   Table,
@@ -219,11 +222,19 @@ export default function AdminClassesPage() {
           <button
             onClick={exportCSV}
             disabled={registrations.length === 0}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 text-white font-semibold text-xs shadow-md shadow-purple-600/30 hover:bg-purple-500 transition-colors disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-200 font-semibold text-xs hover:bg-neutral-800 hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
           >
             <ArrowDownTrayIcon className="w-4 h-4" />
             <span>Export CSV</span>
           </button>
+
+          <Link
+            href="/admin/classes/new"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 text-white font-semibold text-xs shadow-md shadow-purple-600/30 hover:bg-purple-500 transition-colors"
+          >
+            <PlusIcon className="w-4 h-4" />
+            <span>Add Student</span>
+          </Link>
         </div>
       </div>
 
@@ -325,9 +336,17 @@ export default function AdminClassesPage() {
                       <div className="flex items-center justify-end gap-2">
                         <Link
                           href={`/admin/classes/${reg.id}`}
-                          className="px-2.5 py-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-purple-400 hover:text-purple-300 hover:bg-neutral-800 text-xs font-semibold transition-colors"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-200 hover:text-white hover:bg-neutral-800 text-xs font-semibold transition-colors"
                         >
-                          Edit
+                          <EyeIcon className="w-3.5 h-3.5" />
+                          <span>View</span>
+                        </Link>
+                        <Link
+                          href={`/admin/classes/${reg.id}/edit`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-purple-400 hover:text-purple-300 hover:bg-neutral-800 text-xs font-semibold transition-colors"
+                        >
+                          <PencilSquareIcon className="w-3.5 h-3.5" />
+                          <span>Edit</span>
                         </Link>
                         <button
                           onClick={() => triggerDeleteConfirm(reg)}

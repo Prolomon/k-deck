@@ -8,35 +8,23 @@ import {
   CalendarDaysIcon,
   TrashIcon,
   ArrowLeftIcon,
-  CheckCircleIcon,
   ArrowPathIcon,
   ClockIcon,
   MapPinIcon,
   UserGroupIcon,
   EnvelopeIcon,
-  PhotoIcon,
+  PencilSquareIcon,
   VideoCameraIcon,
-  CurrencyDollarIcon,
   ChatBubbleLeftRightIcon,
+  ArrowTopRightOnSquareIcon,
 } from "@heroicons/react/24/outline";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   ConfirmDeleteModal,
   NotificationBanner,
@@ -54,12 +42,12 @@ interface EventItem {
   location: string;
   webinarLink?: string | null;
   image?: string | null;
-  imageBytes?: { type: string; data: number[] } | Uint8Array | null;
-  imageMimeType?: string | null;
   isFree: boolean;
   amount: number;
   isPast: boolean;
   whatsappGroupLink: string | null;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export default function EventDetailPage({
@@ -72,34 +60,11 @@ export default function EventDetailPage({
 
   const [event, setEvent] = useState<EventItem | null>(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [attendeeCount, setAttendeeCount] = useState(0);
 
-  // Form State
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    content: "",
-    category: "Webinar",
-    date: "",
-    time: "",
-    location: "Virtual (Online / Zoom)",
-    webinarLink: "",
-    image: "/images/webinar-pc.jpg",
-    isFree: true,
-    amount: "0",
-    isPast: false,
-    whatsappGroupLink: "",
-  });
-
-  const [uploadedImageBytesInfo, setUploadedImageBytesInfo] = useState<{
-    name: string;
-    bytes: number;
-  } | null>(null);
-
-  const { notification, showSuccess, showError, showWarn, clearNotification } =
+  const { notification, showError, showWarn, clearNotification } =
     useAdminNotification();
 
   const fetchEvent = async () => {
@@ -108,23 +73,7 @@ export default function EventDetailPage({
       if (!res.ok) throw new Error("Event not found");
       const data: EventItem = await res.json();
       setEvent(data);
-      setFormData({
-        title: data.title,
-        description: data.description,
-        content: data.content || "",
-        category: data.category || "Webinar",
-        date: data.date,
-        time: data.time,
-        location: data.location || "Virtual (Online / Zoom)",
-        webinarLink: data.webinarLink || "",
-        image: data.image || "/images/webinar-pc.jpg",
-        isFree: data.isFree,
-        amount: String(data.amount || 0),
-        isPast: data.isPast || false,
-        whatsappGroupLink: data.whatsappGroupLink || "",
-      });
 
-      // Also fetch attendee count
       const regRes = await fetch(`/api/events/${id}/registrations`);
       if (regRes.ok) {
         const regData = await regRes.json();
@@ -142,53 +91,6 @@ export default function EventDetailPage({
     fetchEvent();
   }, [id]);
 
-  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64String = reader.result as string;
-      setFormData((prev) => ({ ...prev, image: base64String }));
-      setUploadedImageBytesInfo({
-        name: file.name,
-        bytes: file.size,
-      });
-      showSuccess(`Image "${file.name}" converted to byte data for storage.`);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-
-    try {
-      const res = await fetch(`/api/events/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-          amount: formData.isFree ? 0 : Number(formData.amount),
-        }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Failed to update event");
-      }
-
-      const updated = await res.json();
-      setEvent(updated.event);
-      showSuccess(`Masterclass "${formData.title}" updated successfully.`);
-    } catch (err: unknown) {
-      const error = err as Error;
-      showError(error.message || "Failed to save event changes");
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
@@ -197,7 +99,7 @@ export default function EventDetailPage({
       showWarn(`Event "${event?.title}" deleted successfully.`);
       setTimeout(() => {
         router.push("/admin/events");
-      }, 1000);
+      }, 800);
     } catch (err: unknown) {
       const error = err as Error;
       showError(error.message || "Failed to delete event");
@@ -241,7 +143,7 @@ export default function EventDetailPage({
         onCancel={() => setShowDeleteModal(false)}
       />
 
-      {/* Top Bar with Navigation & Shortcuts */}
+      {/* Top Bar with Navigation & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <Link
           href="/admin/events"
@@ -252,6 +154,14 @@ export default function EventDetailPage({
         </Link>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href={`/admin/events/${id}/edit`}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-500 text-xs font-semibold transition-colors shadow-md shadow-blue-600/20"
+          >
+            <PencilSquareIcon className="w-4 h-4" />
+            <span>Edit Event</span>
+          </Link>
+
           <Link
             href={`/admin/events/${id}/registrations`}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-950/70 border border-blue-800/60 text-blue-300 hover:bg-blue-900/70 text-xs font-semibold transition-colors"
@@ -282,21 +192,21 @@ export default function EventDetailPage({
 
       {/* Header Info Banner */}
       <div className="bg-neutral-950 p-6 sm:p-8 rounded-3xl border border-neutral-800/90 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-        <div>
-          <div className="flex flex-wrap items-center gap-2 mb-2">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-950/80 text-blue-300 border border-blue-800/70">
-              {formData.category}
+              {event.category}
             </span>
-            {formData.isFree ? (
+            {event.isFree ? (
               <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-950/80 text-emerald-300 border border-emerald-800/70">
                 Free Admission
               </span>
             ) : (
               <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-950/80 text-amber-300 border border-amber-800/70">
-                ₦{Number(formData.amount).toLocaleString()}
+                ₦{Number(event.amount).toLocaleString()}
               </span>
             )}
-            {formData.isPast ? (
+            {event.isPast ? (
               <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-neutral-900 text-neutral-400 border border-neutral-800">
                 Past Event
               </span>
@@ -307,283 +217,124 @@ export default function EventDetailPage({
             )}
           </div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-white">{event.title}</h1>
-          <p className="text-xs text-neutral-400 mt-1 flex items-center gap-3">
-            <span>{event.date}</span>
+          <p className="text-xs text-neutral-400 flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-1">
+              <CalendarDaysIcon className="w-3.5 h-3.5 text-blue-400" />
+              {event.date}
+            </span>
             <span>&bull;</span>
-            <span>{event.time}</span>
+            <span className="inline-flex items-center gap-1">
+              <ClockIcon className="w-3.5 h-3.5 text-blue-400" />
+              {event.time}
+            </span>
             <span>&bull;</span>
-            <span>{event.location}</span>
+            <span className="inline-flex items-center gap-1">
+              <MapPinIcon className="w-3.5 h-3.5 text-blue-400" />
+              {event.location}
+            </span>
           </p>
         </div>
 
-        {formData.image && (
-          <div className="relative w-28 h-20 rounded-2xl overflow-hidden border border-neutral-800 shrink-0">
+        {event.image && (
+          <div className="relative w-36 h-24 rounded-2xl overflow-hidden border border-neutral-800 shrink-0 bg-neutral-900">
             <Image
-              src={formData.image}
-              alt={formData.title}
+              src={event.image}
+              alt={event.title}
               fill
-              sizes="112px"
+              sizes="144px"
               className="object-cover"
             />
           </div>
         )}
       </div>
 
-      {/* Edit Event Form Card */}
-      <Card className="bg-neutral-950 border border-neutral-800 shadow-xl text-neutral-100 rounded-3xl">
-        <CardHeader>
-          <CardTitle className="text-base font-bold text-white">Edit Masterclass &amp; Webinar Content</CardTitle>
-          <CardDescription className="text-xs text-neutral-400">
-            Update event title, detailed syllabus, venue link, pricing, and binary flyer banner.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSave} className="space-y-5">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-neutral-300">
-                Event Title *
-              </Label>
-              <Input
-                value={formData.title}
-                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                required
-                className="bg-neutral-900 border-neutral-800 text-white text-xs h-10"
-              />
+      {/* Event Details Content */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card className="bg-neutral-950 border border-neutral-800 shadow-xl text-neutral-100 rounded-3xl md:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base font-bold text-white">Event Overview &amp; Summary</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block mb-1.5">
+                Short Description
+              </span>
+              <p className="text-sm text-neutral-200 leading-relaxed whitespace-pre-line">
+                {event.description}
+              </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold uppercase tracking-wider text-neutral-300">
-                  Event Category *
-                </Label>
-                <Select
-                  value={formData.category}
-                  onValueChange={(val) => val && setFormData({ ...formData, category: val })}
+            {event.content && (
+              <div className="pt-4 border-t border-neutral-800">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block mb-1.5">
+                  Curriculum &amp; Detailed Content
+                </span>
+                <p className="text-sm text-neutral-300 leading-relaxed whitespace-pre-line">
+                  {event.content}
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="bg-neutral-950 border border-neutral-800 shadow-xl text-neutral-100 rounded-3xl">
+          <CardHeader>
+            <CardTitle className="text-sm font-bold text-white flex items-center gap-2">
+              <VideoCameraIcon className="w-4 h-4 text-blue-400" />
+              <span>Webinar Access Link</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {event.webinarLink ? (
+              <div className="space-y-3">
+                <div className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 text-xs font-mono text-neutral-300 break-all">
+                  {event.webinarLink}
+                </div>
+                <a
+                  href={event.webinarLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors"
                 >
-                  <SelectTrigger className="w-full bg-neutral-900 border-neutral-800 text-white text-xs h-10">
-                    <SelectValue placeholder="Category" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-neutral-950 border-neutral-800 text-white">
-                    <SelectItem value="Webinar">Webinar (Virtual Lecture)</SelectItem>
-                    <SelectItem value="Executive Masterclass">Executive Masterclass</SelectItem>
-                    <SelectItem value="Workshop">Hands-on Workshop</SelectItem>
-                    <SelectItem value="Tax Clinic">Tax Advisory Clinic</SelectItem>
-                    <SelectItem value="ATS Orientation">ATS / ICAN Orientation</SelectItem>
-                  </SelectContent>
-                </Select>
+                  <span>Open Webinar Link</span>
+                  <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5" />
+                </a>
               </div>
+            ) : (
+              <p className="text-xs text-neutral-500">No webinar URL configured yet.</p>
+            )}
+          </CardContent>
+        </Card>
 
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold uppercase tracking-wider text-neutral-300">
-                  Platform / Physical Location *
-                </Label>
-                <Input
-                  value={formData.location}
-                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                  required
-                  placeholder="e.g. Zoom Video Conference or FESTAC Office"
-                  className="bg-neutral-900 border-neutral-800 text-white text-xs h-10"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold uppercase tracking-wider text-neutral-300">
-                  Scheduled Date *
-                </Label>
-                <Input
-                  type="date"
-                  value={formData.date}
-                  onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                  required
-                  className="bg-neutral-900 border-neutral-800 text-white text-xs h-10"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold uppercase tracking-wider text-neutral-300">
-                  Scheduled Time *
-                </Label>
-                <Input
-                  type="time"
-                  value={formData.time}
-                  onChange={(e) => setFormData({ ...formData, time: e.target.value })}
-                  required
-                  className="bg-neutral-900 border-neutral-800 text-white text-xs h-10"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold uppercase tracking-wider text-neutral-300">
-                  Direct Webinar Access URL
-                </Label>
-                <Input
-                  type="url"
-                  value={formData.webinarLink}
-                  onChange={(e) => setFormData({ ...formData, webinarLink: e.target.value })}
-                  placeholder="https://us02web.zoom.us/j/..."
-                  className="bg-neutral-900 border-neutral-800 text-white text-xs h-10 font-mono"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold uppercase tracking-wider text-neutral-300">
-                  WhatsApp Cohort Group Link
-                </Label>
-                <Input
-                  type="url"
-                  value={formData.whatsappGroupLink}
-                  onChange={(e) => setFormData({ ...formData, whatsappGroupLink: e.target.value })}
-                  placeholder="https://chat.whatsapp.com/..."
-                  className="bg-neutral-900 border-neutral-800 text-white text-xs h-10 font-mono"
-                />
-              </div>
-            </div>
-
-            {/* Pricing Section */}
-            <div className="p-4 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label className="text-xs font-semibold uppercase tracking-wider text-neutral-300">
-                    Admission Type
-                  </Label>
-                  <p className="text-[11px] text-neutral-400 mt-0.5">
-                    Toggle whether this webinar is free or requires Paystack card payment.
-                  </p>
+        <Card className="bg-neutral-950 border border-neutral-800 shadow-xl text-neutral-100 rounded-3xl">
+          <CardHeader>
+            <CardTitle className="text-sm font-bold text-white flex items-center gap-2">
+              <ChatBubbleLeftRightIcon className="w-4 h-4 text-emerald-400" />
+              <span>Registrant WhatsApp Group</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {event.whatsappGroupLink ? (
+              <div className="space-y-3">
+                <div className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 text-xs font-mono text-neutral-300 break-all">
+                  {event.whatsappGroupLink}
                 </div>
-
-                <div className="flex items-center gap-4">
-                  <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-white">
-                    <input
-                      type="radio"
-                      name="isFree"
-                      checked={formData.isFree}
-                      onChange={() => setFormData({ ...formData, isFree: true, amount: "0" })}
-                      className="text-blue-600 focus:ring-blue-500/20"
-                    />
-                    <span>Free Admission</span>
-                  </label>
-
-                  <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-white">
-                    <input
-                      type="radio"
-                      name="isFree"
-                      checked={!formData.isFree}
-                      onChange={() => setFormData({ ...formData, isFree: false })}
-                      className="text-blue-600 focus:ring-blue-500/20"
-                    />
-                    <span>Paid Registration</span>
-                  </label>
-                </div>
+                <a
+                  href={event.whatsappGroupLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
+                >
+                  <span>Open WhatsApp Invite</span>
+                  <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5" />
+                </a>
               </div>
-
-              {!formData.isFree && (
-                <div className="pt-2 border-t border-neutral-800">
-                  <Label className="text-xs font-semibold text-neutral-300 mb-1 block">
-                    Registration Fee (NGN ₦) *
-                  </Label>
-                  <Input
-                    type="number"
-                    value={formData.amount}
-                    onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                    required
-                    placeholder="e.g. 15000"
-                    className="bg-neutral-900 border-neutral-800 text-white text-xs h-10 max-w-xs font-bold"
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Short Description */}
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-neutral-300">
-                Short Summary Description *
-              </Label>
-              <Textarea
-                rows={2}
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                required
-                className="bg-neutral-900 border-neutral-800 text-white text-xs resize-none"
-              />
-            </div>
-
-            {/* Detailed Content */}
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-neutral-300">
-                Detailed Masterclass Curriculum &amp; Content
-              </Label>
-              <Textarea
-                rows={5}
-                value={formData.content}
-                onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                placeholder="Outline syllabus, key discussion topics, target audience prerequisites, and facilitator bio..."
-                className="bg-neutral-900 border-neutral-800 text-white text-xs resize-none"
-              />
-            </div>
-
-            {/* Flyer Upload & Binary Byte Preview */}
-            <div className="p-4 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-3">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-neutral-300 block">
-                Webinar Flyer / Banner Image
-              </Label>
-
-              <div className="flex flex-col sm:flex-row items-center gap-4">
-                <input
-                  type="file"
-                  accept="image/png, image/jpeg, image/webp"
-                  onChange={handleImageFileChange}
-                  className="text-xs text-neutral-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-950/80 file:text-blue-300 hover:file:bg-blue-900/80 file:cursor-pointer cursor-pointer"
-                />
-
-                {uploadedImageBytesInfo && (
-                  <span className="text-[11px] text-emerald-400 font-mono font-medium">
-                    ✓ {uploadedImageBytesInfo.name} ({Math.round(uploadedImageBytesInfo.bytes / 1024)} KB)
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Past Event Toggle */}
-            <div className="pt-2">
-              <label className="flex items-center gap-2 cursor-pointer text-xs text-neutral-300">
-                <input
-                  type="checkbox"
-                  checked={formData.isPast}
-                  onChange={(e) => setFormData({ ...formData, isPast: e.target.checked })}
-                  className="rounded border-neutral-800 bg-neutral-900 text-blue-500 focus:ring-blue-500/20"
-                />
-                <span>Mark as Past Event (Moves to past events archive)</span>
-              </label>
-            </div>
-
-            <div className="pt-4 border-t border-neutral-800 flex items-center justify-end gap-3">
-              <Link href="/admin/events">
-                <Button variant="outline" type="button" className="border-neutral-800 text-neutral-300 hover:bg-neutral-900 text-xs h-10">
-                  Cancel
-                </Button>
-              </Link>
-              <Button
-                type="submit"
-                disabled={saving}
-                className="bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs h-10 px-6 cursor-pointer"
-              >
-                {saving ? (
-                  <>
-                    <ArrowPathIcon className="w-4 h-4 animate-spin mr-2" />
-                    <span>Saving Changes...</span>
-                  </>
-                ) : (
-                  <span>Save Event Changes</span>
-                )}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+            ) : (
+              <p className="text-xs text-neutral-500">No WhatsApp group link configured.</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

@@ -12,7 +12,7 @@ import {
   HandThumbUpIcon,
   ArrowRightIcon,
 } from "@heroicons/react/24/solid";
-import { ArrowPathIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon, PlusIcon, PencilSquareIcon, EyeIcon } from "@heroicons/react/24/outline";
 import {
   ConfirmDeleteModal,
   NotificationBanner,
@@ -200,6 +200,14 @@ export default function AdminReviewsPage() {
           </button>
 
           <Link
+            href="/admin/reviews/new"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-xs hover:bg-blue-500 shadow-md shadow-blue-600/30 transition-colors"
+          >
+            <PlusIcon className="w-4 h-4" />
+            <span>Add Review</span>
+          </Link>
+
+          <Link
             href="/review"
             target="_blank"
             className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-300 font-semibold text-xs hover:bg-neutral-800 hover:text-white transition-colors"
@@ -358,18 +366,27 @@ export default function AdminReviewsPage() {
                   </div>
                 </div>
 
-                {/* Footer Link to ID page */}
-                <div className="pt-4 mt-4 border-t border-neutral-800/80 flex items-center justify-between">
+                {/* Footer Link to ID & Edit pages */}
+                <div className="pt-4 mt-4 border-t border-neutral-800/80 flex items-center justify-between gap-2">
                   <span className="text-[11px] text-neutral-500 font-mono">
                     ID: #{rev.id.slice(-6)}
                   </span>
-                  <Link
-                    href={`/admin/reviews/${rev.id}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-purple-400 group-hover:text-purple-300 transition-colors"
-                  >
-                    <span>View Review Details</span>
-                    <ArrowRightIcon className="w-3.5 h-3.5" />
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/admin/reviews/${rev.id}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-200 hover:text-white hover:bg-neutral-800 text-xs font-semibold transition-colors"
+                    >
+                      <EyeIcon className="w-3.5 h-3.5" />
+                      <span>View</span>
+                    </Link>
+                    <Link
+                      href={`/admin/reviews/${rev.id}/edit`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-purple-400 hover:text-purple-300 hover:bg-neutral-800 text-xs font-semibold transition-colors"
+                    >
+                      <PencilSquareIcon className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </Link>
+                  </div>
                 </div>
               </div>
             ))}
