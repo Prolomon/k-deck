@@ -204,8 +204,8 @@ export default function EventsPage() {
                 Events, Masterclasses & Webinars
               </h1>
               <p className="text-base sm:text-lg text-slate-200 max-w-2xl mx-auto">
-                Join our qualified chartered accountants and tax consultants for
-                intensive, actionable executive sessions.
+                Join our expert tutors for intensive and actionable executive
+                sessions.
               </p>
             </div>
           </div>
