@@ -16,7 +16,15 @@ import {
   ChatBubbleLeftRightIcon,
   ShieldCheckIcon,
   ArrowPathIcon,
+  SparklesIcon,
 } from "@heroicons/react/24/outline";
+import {
+  AttendSectionType,
+  DEFAULT_WHO_SHOULD_ATTEND,
+  getAttendSectionLabel,
+  normalizeAttendSectionType,
+  parseAttendItems,
+} from "@/lib/event-attend";
 
 interface EventItem {
   id: string;
@@ -32,6 +40,8 @@ interface EventItem {
   amount: number;
   isPast: boolean;
   whatsappGroupLink: string | null;
+  attendSectionType?: AttendSectionType | string | null;
+  attendItems?: string[] | null;
 }
 
 export default function EventsPage() {
@@ -327,29 +337,59 @@ export default function EventsPage() {
                     </div>
                   </div>
 
-                  {/* Target audience */}
-                  <div>
-                    <h3 className="text-sm font-bold uppercase tracking-wider text-gray-900 mb-3 flex items-center gap-2">
-                      <UserGroupIcon className="w-4 h-4 text-blue-600" />
-                      <span>Who Should Attend</span>
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {[
-                        "Business Owners & CEOs",
-                        "Entrepreneurs & Founders",
-                        "Finance Managers & Accountants",
-                        "Startups & Growing SMEs",
-                        "Consultants & ATS Candidates",
-                      ].map((aud, i) => (
-                        <span
-                          key={i}
-                          className="px-3.5 py-1.5 rounded-lg bg-blue-50 text-blue-800 text-xs font-semibold border border-blue-100"
-                        >
-                          {aud}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
+                  {/* Who Should Attend / Why Attend */}
+                  {(() => {
+                    const attendSectionType = normalizeAttendSectionType(
+                      activeEvent.attendSectionType
+                    );
+                    const isWhyAttend = attendSectionType === "WHY_ATTEND";
+                    const customAttendItems = parseAttendItems(activeEvent.attendItems);
+                    const attendItemsToDisplay =
+                      customAttendItems.length > 0
+                        ? customAttendItems
+                        : isWhyAttend
+                        ? []
+                        : DEFAULT_WHO_SHOULD_ATTEND;
+
+                    if (attendItemsToDisplay.length === 0) return null;
+
+                    return (
+                      <div>
+                        <h3 className="text-sm font-bold uppercase tracking-wider text-gray-900 mb-3 flex items-center gap-2">
+                          {isWhyAttend ? (
+                            <SparklesIcon className="w-4 h-4 text-blue-600" />
+                          ) : (
+                            <UserGroupIcon className="w-4 h-4 text-blue-600" />
+                          )}
+                          <span>{getAttendSectionLabel(attendSectionType)}</span>
+                        </h3>
+                        {isWhyAttend ? (
+                          <div className="space-y-2.5 rounded-2xl border border-blue-100 bg-blue-50/50 p-5">
+                            {attendItemsToDisplay.map((reason, i) => (
+                              <div
+                                key={i}
+                                className="flex items-start gap-3 text-sm text-gray-700"
+                              >
+                                <CheckCircleIcon className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                                <span>{reason}</span>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap gap-2">
+                            {attendItemsToDisplay.map((aud, i) => (
+                              <span
+                                key={i}
+                                className="px-3.5 py-1.5 rounded-lg bg-blue-50 text-blue-800 text-xs font-semibold border border-blue-100"
+                              >
+                                {aud}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Registration Form / Success Confirmation */}

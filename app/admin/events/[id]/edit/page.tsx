@@ -32,6 +32,13 @@ import {
   NotificationBanner,
   useAdminNotification,
 } from "@/components/admin/admin-feedback";
+import { EventAttendSectionInput } from "@/components/admin/event-attend-section-input";
+import {
+  AttendSectionType,
+  DEFAULT_ATTEND_SECTION_TYPE,
+  normalizeAttendSectionType,
+  parseAttendItems,
+} from "@/lib/event-attend";
 
 interface EventItem {
   id: string;
@@ -48,6 +55,8 @@ interface EventItem {
   amount: number;
   isPast: boolean;
   whatsappGroupLink: string | null;
+  attendSectionType?: AttendSectionType | string | null;
+  attendItems?: string[] | null;
 }
 
 const EVENT_CATEGORIES = [
@@ -86,6 +95,8 @@ export default function EditEventPage({
     amount: "0",
     isPast: false,
     whatsappGroupLink: "",
+    attendSectionType: DEFAULT_ATTEND_SECTION_TYPE as AttendSectionType,
+    attendItemsText: "",
   });
 
   const [uploadedImageBytesInfo, setUploadedImageBytesInfo] = useState<{
@@ -117,6 +128,8 @@ export default function EditEventPage({
           amount: String(data.amount || 0),
           isPast: data.isPast || false,
           whatsappGroupLink: data.whatsappGroupLink || "",
+          attendSectionType: normalizeAttendSectionType(data.attendSectionType),
+          attendItemsText: parseAttendItems(data.attendItems).join("\n"),
         });
       } catch (err) {
         console.error(err);
@@ -155,12 +168,14 @@ export default function EditEventPage({
 
     setSaving(true);
     try {
+      const { attendItemsText, ...eventPayload } = formData;
       const res = await fetch(`/api/events/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...formData,
+          ...eventPayload,
           amount: formData.isFree ? 0 : Number(formData.amount),
+          attendItems: parseAttendItems(attendItemsText),
         }),
       });
 
@@ -429,6 +444,17 @@ export default function EditEventPage({
                 className="bg-neutral-900 border-neutral-800 text-white text-xs resize-none"
               />
             </div>
+
+            <EventAttendSectionInput
+              sectionType={formData.attendSectionType}
+              itemsText={formData.attendItemsText}
+              onSectionTypeChange={(attendSectionType) =>
+                setFormData((prev) => ({ ...prev, attendSectionType }))
+              }
+              onItemsTextChange={(attendItemsText) =>
+                setFormData((prev) => ({ ...prev, attendItemsText }))
+              }
+            />
 
             {/* Flyer Upload */}
             <div className="p-4 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-3">

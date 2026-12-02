@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { DataStore, serializeEventForClient } from "@/lib/data-store";
 import { getAuthenticatedAdmin } from "@/lib/auth";
+import { normalizeAttendSectionType, parseAttendItems } from "@/lib/event-attend";
 
 export async function GET(
   _req: Request,
@@ -45,6 +46,12 @@ export async function PUT(
       amount: body.isFree ? 0 : Number(body.amount || 0),
       isPast: body.isPast,
       whatsappGroupLink: body.whatsappGroupLink,
+      ...(body.attendSectionType !== undefined
+        ? { attendSectionType: normalizeAttendSectionType(body.attendSectionType) }
+        : {}),
+      ...(body.attendItems !== undefined
+        ? { attendItems: parseAttendItems(body.attendItems) }
+        : {}),
     };
 
     // Only update image/imageBytes when a new image or static asset path is supplied

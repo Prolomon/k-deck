@@ -1,5 +1,10 @@
 import prisma from "@/lib/prisma";
 import { AtsLevel } from "@prisma/client";
+import {
+  DEFAULT_ATTEND_SECTION_TYPE,
+  normalizeAttendSectionType,
+  parseAttendItems,
+} from "@/lib/event-attend";
 
 export function serializeEventForClient<
   T extends {
@@ -7,9 +12,17 @@ export function serializeEventForClient<
     image?: string | null;
     imageBytes?: Buffer | Uint8Array | null;
     imageMimeType?: string | null;
+    attendSectionType?: string | null;
+    attendItems?: string[] | null;
     updatedAt?: Date | string | null;
   }
->(evt: T): Omit<T, "imageBytes"> & { image: string } {
+>(
+  evt: T
+): Omit<T, "imageBytes"> & {
+  image: string;
+  attendSectionType: "WHO_SHOULD_ATTEND" | "WHY_ATTEND";
+  attendItems: string[];
+} {
   const { imageBytes, ...rest } = evt;
   const hasEmbeddedImage = Boolean(imageBytes) || Boolean(evt.image?.startsWith("data:"));
   const version = evt.updatedAt ? new Date(evt.updatedAt).getTime() : Date.now();
@@ -20,6 +33,8 @@ export function serializeEventForClient<
   return {
     ...rest,
     image: resolvedImage,
+    attendSectionType: normalizeAttendSectionType(evt.attendSectionType),
+    attendItems: parseAttendItems(evt.attendItems),
   };
 }
 
@@ -106,6 +121,8 @@ interface InMemStore {
     amount: number;
     isPast: boolean;
     whatsappGroupLink: string | null;
+    attendSectionType: string;
+    attendItems: string[];
     createdAt: Date;
     updatedAt: Date;
   }>;
@@ -361,7 +378,14 @@ export const DataStore = {
     amount?: number;
     isPast?: boolean;
     whatsappGroupLink?: string;
+    attendSectionType?: string;
+    attendItems?: string[];
   }) {
+    const resolvedAttendSectionType = normalizeAttendSectionType(
+      data.attendSectionType || DEFAULT_ATTEND_SECTION_TYPE
+    );
+    const resolvedAttendItems = parseAttendItems(data.attendItems);
+
     try {
       return await prisma.event.create({
         data: {
@@ -380,6 +404,8 @@ export const DataStore = {
           amount: data.isFree ? 0 : Number(data.amount || 0),
           isPast: data.isPast || false,
           whatsappGroupLink: data.whatsappGroupLink || null,
+          attendSectionType: resolvedAttendSectionType,
+          attendItems: resolvedAttendItems,
         },
       });
     } catch {
@@ -401,6 +427,8 @@ export const DataStore = {
         amount: data.isFree ? 0 : Number(data.amount || 0),
         isPast: data.isPast || false,
         whatsappGroupLink: data.whatsappGroupLink || null,
+        attendSectionType: resolvedAttendSectionType,
+        attendItems: resolvedAttendItems,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -438,12 +466,20 @@ export const DataStore = {
       amount: number;
       isPast: boolean;
       whatsappGroupLink: string | null;
+      attendSectionType: string;
+      attendItems: string[];
     }>
   ) {
     try {
       const updatePayload: any = {
         ...data,
         amount: data.amount !== undefined ? Number(data.amount) : undefined,
+        attendSectionType:
+          data.attendSectionType !== undefined
+            ? normalizeAttendSectionType(data.attendSectionType)
+            : undefined,
+        attendItems:
+          data.attendItems !== undefined ? parseAttendItems(data.attendItems) : undefined,
       };
       if (data.imageBytes !== undefined) {
         updatePayload.imageBytes = data.imageBytes ? Buffer.from(data.imageBytes) : null;
@@ -467,6 +503,14 @@ export const DataStore = {
                 : null
               : store.events[idx].imageBytes,
           amount: data.amount !== undefined ? Number(data.amount) : store.events[idx].amount,
+          attendSectionType:
+            data.attendSectionType !== undefined
+              ? normalizeAttendSectionType(data.attendSectionType)
+              : store.events[idx].attendSectionType,
+          attendItems:
+            data.attendItems !== undefined
+              ? parseAttendItems(data.attendItems)
+              : store.events[idx].attendItems,
           updatedAt: new Date(),
         };
         return store.events[idx];

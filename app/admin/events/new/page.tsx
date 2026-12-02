@@ -31,6 +31,12 @@ import {
   NotificationBanner,
   useAdminNotification,
 } from "@/components/admin/admin-feedback";
+import { EventAttendSectionInput } from "@/components/admin/event-attend-section-input";
+import {
+  AttendSectionType,
+  DEFAULT_ATTEND_SECTION_TYPE,
+  parseAttendItems,
+} from "@/lib/event-attend";
 
 export default function NewEventPage() {
   const router = useRouter();
@@ -58,6 +64,8 @@ export default function NewEventPage() {
     amount: "0",
     isPast: false,
     whatsappGroupLink: "",
+    attendSectionType: DEFAULT_ATTEND_SECTION_TYPE as AttendSectionType,
+    attendItemsText: "",
   });
 
   const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -94,12 +102,14 @@ export default function NewEventPage() {
     setErrorMessage("");
 
     try {
+      const { attendItemsText, ...eventPayload } = formData;
       const res = await fetch("/api/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...formData,
+          ...eventPayload,
           amount: formData.isFree ? 0 : Number(formData.amount),
+          attendItems: parseAttendItems(attendItemsText),
         }),
       });
 
@@ -334,6 +344,17 @@ export default function NewEventPage() {
                 className="bg-neutral-900 border-neutral-800 text-white text-xs resize-none"
               />
             </div>
+
+            <EventAttendSectionInput
+              sectionType={formData.attendSectionType}
+              itemsText={formData.attendItemsText}
+              onSectionTypeChange={(attendSectionType) =>
+                setFormData((prev) => ({ ...prev, attendSectionType }))
+              }
+              onItemsTextChange={(attendItemsText) =>
+                setFormData((prev) => ({ ...prev, attendItemsText }))
+              }
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">

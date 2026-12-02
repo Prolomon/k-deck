@@ -17,6 +17,8 @@ import {
   VideoCameraIcon,
   ChatBubbleLeftRightIcon,
   ArrowTopRightOnSquareIcon,
+  CheckCircleIcon,
+  SparklesIcon,
 } from "@heroicons/react/24/outline";
 import {
   Card,
@@ -30,6 +32,13 @@ import {
   NotificationBanner,
   useAdminNotification,
 } from "@/components/admin/admin-feedback";
+import {
+  AttendSectionType,
+  DEFAULT_WHO_SHOULD_ATTEND,
+  getAttendSectionLabel,
+  normalizeAttendSectionType,
+  parseAttendItems,
+} from "@/lib/event-attend";
 
 interface EventItem {
   id: string;
@@ -46,6 +55,8 @@ interface EventItem {
   amount: number;
   isPast: boolean;
   whatsappGroupLink: string | null;
+  attendSectionType?: AttendSectionType | string | null;
+  attendItems?: string[] | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -283,6 +294,62 @@ export default function EventDetailPage({
                 </p>
               </div>
             )}
+
+            {(() => {
+              const sectionType = normalizeAttendSectionType(event.attendSectionType);
+              const isWhyAttend = sectionType === "WHY_ATTEND";
+              const customItems = parseAttendItems(event.attendItems);
+              const displayItems =
+                customItems.length > 0
+                  ? customItems
+                  : isWhyAttend
+                  ? []
+                  : DEFAULT_WHO_SHOULD_ATTEND;
+
+              return (
+                <div className="pt-4 border-t border-neutral-800">
+                  <div className="flex items-center justify-between gap-2 mb-2.5">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 inline-flex items-center gap-1.5">
+                      {isWhyAttend ? (
+                        <SparklesIcon className="w-3.5 h-3.5 text-blue-400" />
+                      ) : (
+                        <UserGroupIcon className="w-3.5 h-3.5 text-blue-400" />
+                      )}
+                      <span>{getAttendSectionLabel(sectionType)}</span>
+                    </span>
+                    {customItems.length === 0 && !isWhyAttend && (
+                      <span className="text-[10px] text-neutral-500">Using default tags</span>
+                    )}
+                  </div>
+
+                  {displayItems.length === 0 ? (
+                    <p className="text-xs text-neutral-500">
+                      No &ldquo;Why Attend&rdquo; items configured yet.
+                    </p>
+                  ) : isWhyAttend ? (
+                    <div className="space-y-2 rounded-xl bg-neutral-900/70 border border-neutral-800 p-3.5">
+                      {displayItems.map((item, idx) => (
+                        <div key={idx} className="flex items-start gap-2 text-xs text-neutral-200">
+                          <CheckCircleIcon className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+                          <span>{item}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {displayItems.map((item, idx) => (
+                        <span
+                          key={idx}
+                          className="px-3 py-1 rounded-lg bg-blue-950/70 text-blue-300 text-xs font-semibold border border-blue-800/60"
+                        >
+                          {item}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </CardContent>
         </Card>
 

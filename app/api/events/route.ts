@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { DataStore, serializeEventForClient } from "@/lib/data-store";
 import { getAuthenticatedAdmin } from "@/lib/auth";
+import { normalizeAttendSectionType, parseAttendItems } from "@/lib/event-attend";
 
 export async function GET(req: Request) {
   try {
@@ -46,6 +47,8 @@ export async function POST(req: Request) {
       amount,
       isPast,
       whatsappGroupLink,
+      attendSectionType,
+      attendItems,
     } = body;
 
     if (!title || !description || !date || !time) {
@@ -88,6 +91,8 @@ export async function POST(req: Request) {
       amount: parsedAmount,
       isPast: Boolean(isPast),
       whatsappGroupLink: whatsappGroupLink || "",
+      attendSectionType: normalizeAttendSectionType(attendSectionType),
+      attendItems: parseAttendItems(attendItems),
     });
 
     return NextResponse.json(serializeEventForClient(newEvent), { status: 201 });

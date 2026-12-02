@@ -34,6 +34,8 @@ model Event {
   amount            Float               @default(0)
   isPast            Boolean             @default(false)
   whatsappGroupLink String?
+  attendSectionType String              @default("WHO_SHOULD_ATTEND") // "WHO_SHOULD_ATTEND" | "WHY_ATTEND"
+  attendItems       String[]            @default([])
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
   registrations     EventRegistration[]
